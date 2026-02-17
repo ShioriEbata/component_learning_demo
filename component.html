@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>UIコンポーネントの違いデモ</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #ffffff;
+    --panel-2: #f8f9fa;
+    --text: #212529;
+    --muted: #6c757d;
+    --primary: #0d6efd;
+    --danger: #dc3545;
+    --ok: #198754;
+    --shadow: 0 10px 30px rgba(0,0,0,.1);
+    --radius: 12px;
+  }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    background: white;
+    color: black;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 0 20px 80px;
+  }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  .sub { color: #6c757d; margin-bottom: 24px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: repeat(3, minmax(280px, 1fr)); }
+  }
+  button, .btn {
+    appearance: none;
+    border: 1px solid rgba(0,0,0,.08);
+    background: linear-gradient(180deg, #f0f0f0, #e0e0e0);
+    color: black;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    text-align: left;
+    transition: transform .05s ease, background .2s ease, border-color .2s ease;
+  }
+  button:hover { transform: translateY(-1px); border-color: rgba(0,0,0,.2); }
+  .hint { display:block; color: #6c757d; font-size: 12px; margin-top: 4px; }
+
+  /* ====== 共通オーバーレイ（モーダル/ドロワー/ボトムシート） ====== */
+  .backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, .3);
+    backdrop-filter: blur(2px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+    z-index: 1000;
+  }
+  .backdrop.active { opacity: 1; pointer-events: auto; }
+
+  /* ====== Modal / AlertDialog ====== */
+  .modal {
+    position: fixed; inset: 0;
+    display: grid; place-items: center;
+    opacity: 0; pointer-events: none;
+    z-index: 1010;
+  }
+  .modal.active { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    width: min(560px, 92vw);
+    background: white;
+    border: 1px solid rgba(0,0,0,.15);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 18px 14px;
+  }
+  .modal-header { display:flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .modal-title { font-size: 16px; font-weight: 700; }
+  .modal-body { color: #495057; margin: 10px 0 16px; line-height: 1.7; }
+  .modal-actions { display:flex; gap: 8px; justify-content: flex-end; }
+  .btn-ghost { background: transparent; border-color: rgba(0,0,0,.15); }
+  .btn-danger { background: #dc3545; border-color: #dc3545; color: white; }
+  .btn-primary { background: #0d6efd; border-color: #0d6efd; color: white; }
+
+  /* ====== Drawer（右から） ====== */
+  .drawer {
+    position: fixed; inset: 0;
+    display: grid; grid-template-columns: 1fr min(420px, 86vw);
+    pointer-events: none; opacity: 0;
+    z-index: 1010;
+    transition: opacity .2s ease;
+  }
+  .drawer.active { pointer-events: auto; opacity: 1; }
+  .drawer-panel {
+    grid-column: 2 / 3;
+    background: white;
+    border-left: 1px solid rgba(0,0,0,.15);
+    transform: translateX(30px);
+    transition: transform .2s ease;
+    padding: 18px;
+  }
+  .drawer.active .drawer-panel { transform: translateX(0); }
+
+  /* ====== Bottom Sheet（下から） ====== */
+  .bottom-sheet {
+    position: fixed; inset: 0;
+    display: grid; grid-template-rows: 1fr auto;
+    pointer-events: none; opacity: 0;
+    z-index: 1010; transition: opacity .2s ease;
+  }
+  .bottom-sheet.active { pointer-events: auto; opacity: 1; }
+  .sheet-panel {
+    background: white;
+    border-top: 1px solid rgba(0,0,0,.15);
+    border-radius: 14px 14px 0 0;
+    margin: 0 8px 8px;
+    padding: 16px;
+    transform: translateY(24px);
+    transition: transform .18s ease;
+  }
+  .bottom-sheet.active .sheet-panel { transform: translateY(0); }
+
+  /* ====== Popover（ボタンに追随） ====== */
+  .popover {
+    position: fixed;
+    min-width: 240px;
+    background: white;
+    border: 1px solid rgba(0,0,0,.15);
+    border-radius: 10px;
+    padding: 0;
+    box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none; z-index: 1200;
+    transform: translateY(-4px);
+    transition: opacity .1s ease, transform .12s ease;
+  }
+  .popover.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .popover-header {
+    padding: 12px 14px;
+    background: #f8f9fa;
+    border-bottom: 1px solid rgba(0,0,0,.1);
+    border-radius: 10px 10px 0 0;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .popover-content { padding: 10px; }
+  .menu { display:flex; flex-direction: column; }
+  .menu button { text-align: left; }
+  .menu .item { padding: 10px 12px; border-radius: 8px; display: flex; align-items: center; gap: 10px; }
+  .menu .item:hover { background: rgba(0,0,0,.05); }
+  .menu .item-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  /* ====== Tooltip（ホバー/フォーカス時のみ） ====== */
+  .tooltip-anchor {
+    display:inline-flex; align-items: center; gap:6px;
+    padding: 8px 10px; border-radius: 999px;
+    background: rgba(0,0,0,.03); border: 1px solid rgba(0,0,0,.1);
+  }
+  .tooltip {
+    position: fixed; 
+    font-size: 12px; color: #212529;
+    background: #f8f9fa;
+    border: 1px solid rgba(0,0,0,.15);
+    padding: 6px 8px; border-radius: 8px;
+    box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none; z-index: 1300;
+    transform: translateY(-6px);
+    transition: opacity .1s ease, transform .1s ease;
+  }
+  .tooltip.active { opacity: 1; transform: translateY(-2px); }
+
+  /* ====== Toast / Snackbar ====== */
+  .toast, .snackbar {
+    position: fixed; padding: 12px 14px;
+    border-radius: 10px; box-shadow: var(--shadow);
+    background: white;
+    border: 1px solid rgba(0,0,0,.15);
+    z-index: 1400; opacity: 0; pointer-events: none; transform: translateY(6px);
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  .toast.active, .snackbar.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .toast { right: 16px; bottom: 16px; min-width: 220px; }
+  .snackbar { left: 50%; bottom: 16px; transform: translate(-50%, 6px); min-width: 280px; }
+  .snackbar.active { transform: translate(-50%, 0); }
+  .snackbar .actions { margin-left: 8px; }
+  .snackbar .link { color: #0d6efd; text-decoration: underline; cursor: pointer; }
+
+  /* ====== Dropdown Menu（メニュー） ====== */
+  .dropdown {
+    position: fixed; min-width: 200px;
+    background: white;
+    border: 1px solid rgba(0,0,0,.15);
+    border-radius: 10px; padding: 6px;
+    box-shadow: var(--shadow); z-index: 1200;
+    opacity: 0; pointer-events: none; transform: translateY(-4px);
+    transition: opacity .1s ease, transform .12s ease;
+  }
+  .dropdown.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .dropdown .item {
+    padding: 10px 12px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .dropdown .item:hover { background: rgba(0,0,0,.05); }
+  .dropdown .item::after { content: '›'; font-size: 18px; color: #6c757d; }
+  .dropdown .divider {
+    height: 1px;
+    background: rgba(0,0,0,.1);
+    margin: 4px 0;
+  }
+
+  /* ====== Select（フォーム入力） ====== */
+  .form {
+    margin-top: 22px;
+    background: #f8f9fa;
+    border: 1px solid rgba(0,0,0,.1);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  label { color: #212529; font-size: 14px; display:block; margin-bottom: 6px; }
+  select {
+    width: 100%; max-width: 320px;
+    background: white; color: #212529;
+    border: 1px solid rgba(0,0,0,.15);
+    padding: 10px 12px; border-radius: 8px;
+  }
+
+  /* ====== Floating Panel（ドラッグ可能な浮遊パネル） ====== */
+  .floating-panel {
+    position: fixed;
+    width: min(380px, 90vw);
+    background: white;
+    border: 1px solid rgba(0,0,0,.2);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 40px rgba(0,0,0,.15);
+    z-index: 900;
+    display: none;
+  }
+  .floating-panel.active { display: block; }
+  .floating-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: #f8f9fa;
+    border-bottom: 1px solid rgba(0,0,0,.1);
+    border-radius: var(--radius) var(--radius) 0 0;
+    cursor: move;
+    user-select: none;
+  }
+  .floating-title { font-size: 15px; font-weight: 600; }
+  .floating-content { padding: 16px; max-height: 400px; overflow-y: auto; }
+
+  /* ====== Loading Spinner ====== */
+  .loading-spinner {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, .3);
+    backdrop-filter: blur(2px);
+    z-index: 1500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .loading-spinner.active { opacity: 1; pointer-events: auto; }
+  .spinner {
+    width: 60px;
+    height: 60px;
+    border: 4px solid rgba(255, 255, 255, .3);
+    border-top-color: #0d6efd;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ====== Progress Bar ====== */
+  .progress-container {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, .3);
+    backdrop-filter: blur(2px);
+    z-index: 1500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .progress-container.active { opacity: 1; pointer-events: auto; }
+  .progress-box {
+    background: white;
+    border: 1px solid rgba(0,0,0,.15);
+    border-radius: 12px;
+    padding: 24px;
+    min-width: 320px;
+    box-shadow: 0 20px 40px rgba(0,0,0,.15);
+  }
+  .progress-label {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .progress-bar-wrapper {
+    width: 100%;
+    height: 12px;
+    background: #e9ecef;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0d6efd, #0a58ca);
+    width: 0%;
+    transition: width .3s ease;
+    border-radius: 6px;
+  }
+
+  .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+  .no-scroll { overflow: hidden; }
+  .row { margin: 20px 0 8px; color: #6c757d; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>UIコンポーネントの違いデモ</h1>
+    <div class="sub">それぞれのボタンをクリックして挙動を確認<br>モーダルは背景操作不可・フォーカストラップ、ポップオーバー/ドロップダウンはボタンに紐づく、トースト/スナックバーは自動消滅など。</div>
+
+    <div class="grid" aria-label="デモ起動ボタン一覧">
+      <button id="btnModal"><b>モーダル</b>（背景操作不可・Escで閉じる）<span class="hint">role="dialog" / aria-modal</span></button>
+      <button id="btnAlert"><b>アラートモーダル</b>（操作の確認＜最終確認＞）<span class="hint">role="alertdialog"</span></button>
+      <button id="btnDrawer"><b>ドロワー</b>（横からスライド）<span class="hint">モーダル/非モーダルの2種があり得る</span></button>
+      <button id="btnSheet"><b>ボトムシート（ボトムドロワー）</b>（下からのドロワー）<span class="hint">モーダル/非モーダルの2種があり得る</span></button>
+      <button id="btnPopover"><b>ポップオーバー</b>（ボタンに紐づく）<span class="hint">軽い補助UI</span></button>
+      <button id="btnFloating"><b>フローティングパネル</b>（ドラッグ移動可）<span class="hint">非モーダル・自由配置</span></button>
+      <button id="btnLoading"><b>ローディングスピナー</b>（処理中表示）<span class="hint">2秒間表示される</span></button>
+      <button id="btnProgress"><b>プログレスバー</b>（進捗表示）<span class="hint">0-100%まで進む</span></button>
+      <button id="btnToast"><b>トースト</b>（短時間通知・操作なし）<span class="hint">右下/自動消滅</span></button>
+      <button id="btnSnackbar"><b>スナックバー</b>（短い通知＋1アクション）<span class="hint">下中央/取り消しなど</span></button>
+      <button id="btnDropdown"><b>ドロップダウン</b>（メニュー）<span class="hint">ナビ/アクション</span></button>
+      <button id="btnPopup"><b>ポップアップ</b>（別ウィンドウ）<span class="hint">window.open（ブロックされる場合あり）</span></button>
+    </div>
+
+    <div class="form">
+      <div class="row">（比較用）フォームの <b>Select</b>（入力用コンポーネント）</div>
+      <label for="fruit">好きなフルーツを選択</label>
+      <select id="fruit">
+        <option value="">選択してください</option>
+        <option>りんご</option>
+        <option>みかん</option>
+        <option>ぶどう</option>
+      </select>
+    </div>
+
+    <!-- Tooltip実演用のアンカー -->
+    <div class="row">ツールチップの対象（アイコンにホバー or フォーカス）</div>
+    <button id="tooltipAnchor" class="tooltip-anchor" aria-describedby="tip">
+      <span aria-hidden="true">ℹ️</span> ツールチップ見れます
+    </button>
+    <div id="tip" role="tooltip" class="tooltip">これはツールチップです（短い説明のみ。操作は不可）</div>
+  </div>
+
+  <!-- 共通バックドロップ -->
+  <div id="backdrop" class="backdrop" aria-hidden="true"></div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
+    <div class="modal-card" role="document">
+      <div class="modal-header">
+        <div id="modal-title" class="modal-title">設定の保存</div>
+        <button data-close="modal" class="btn btn-ghost" aria-label="閉じる">✕</button>
+      </div>
+      <div id="modal-desc" class="modal-body">
+        これは標準的なモーダル。背景の操作はできない。Tab キーもフォーカスはモーダル内に留まる。Esc キーで閉じます。
+      </div>
+      <div class="modal-actions">
+        <button data-close="modal" class="btn btn-ghost">キャンセル</button>
+        <button class="btn btn-primary" data-close="modal" autofocus>OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert Dialog（破壊的） -->
+  <div id="alert" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="alert-title" aria-describedby="alert-desc">
+    <div class="modal-card" role="document">
+      <div class="modal-header">
+        <div id="alert-title" class="modal-title">削除の確認</div>
+        <button data-close="alert" class="btn btn-ghost" aria-label="閉じる">✕</button>
+      </div>
+      <div id="alert-desc" class="modal-body">
+        この操作は取り消せません。選択した項目を削除しますか？
+      </div>
+      <div class="modal-actions">
+        <button data-close="alert" class="btn btn-ghost">キャンセル</button>
+        <button class="btn btn-danger" id="confirmDelete">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer -->
+  <div id="drawer" class="drawer" aria-labelledby="drawer-title" aria-describedby="drawer-desc" aria-modal="true" role="dialog">
+    <div></div><!-- 左側はクリックで閉じる領域 -->
+    <section class="drawer-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h2 id="drawer-title" class="modal-title">設定パネル（ドロワー）</h2>
+        <button data-close="drawer" class="btn btn-ghost">✕</button>
+      </div>
+      <p id="drawer-desc" class="modal-body">
+        これは右側から出る補助パネルです（仕様によりモーダル/非モーダルもあり）。
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" data-close="drawer">OK</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Sheet -->
+  <div id="sheet" class="bottom-sheet" aria-modal="true" role="dialog" aria-labelledby="sheet-title" aria-describedby="sheet-desc">
+    <div></div><!-- 上側クリックで閉じる -->
+    <section class="sheet-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h2 id="sheet-title" class="modal-title">ボトムシート</h2>
+        <button data-close="sheet" class="btn btn-ghost">✕</button>
+      </div>
+      <p id="sheet-desc" class="modal-body">
+        下から現れる補助UIです。モーダル/非モーダルの2タイプがあり得ます。このデモはモーダル挙動です。
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" data-close="sheet">OK</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Popover -->
+  <div id="popover" class="popover" role="dialog" aria-modal="false" aria-label="ポップオーバーのメニュー">
+    <div class="popover-header">📦 クイックアクション</div>
+    <div class="popover-content">
+      <div class="menu">
+        <button class="item"><span class="item-icon">📋</span><span>コピー</span></button>
+        <button class="item"><span class="item-icon">🔗</span><span>共有</span></button>
+        <button class="item"><span class="item-icon">ℹ️</span><span>詳細</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dropdown Menu（ナビ/アクション用） -->
+  <div id="dropdown" class="dropdown" role="menu" aria-label="ドロップダウンメニュー">
+    <button class="item" role="menuitem">ダッシュボード</button>
+    <button class="item" role="menuitem">プロフィール</button>
+    <button class="item" role="menuitem">設定</button>
+    <div class="divider"></div>
+    <button class="item" role="menuitem">ログアウト</button>
+  </div>
+
+  <!-- Toast / Snackbar -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="snackbar" class="snackbar" role="status" aria-live="polite">
+  <span class="actions"><span id="undo" class="link" role="button" tabindex="0">理解取り消し</span></span>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div id="loadingSpinner" class="loading-spinner" role="status" aria-live="polite">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Progress Bar -->
+  <div id="progressContainer" class="progress-container" role="status" aria-live="polite">
+    <div class="progress-box">
+      <div class="progress-label">
+        <span>処理中...</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-bar-wrapper">
+        <div id="progressBarFill" class="progress-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Panel -->
+  <div id="floating" class="floating-panel" role="dialog" aria-labelledby="floating-title">
+    <div class="floating-header" id="floatingHeader">
+      <div id="floating-title" class="floating-title">フローティングパネル</div>
+      <button id="closeFloating" class="btn btn-ghost" aria-label="閉じる">✕</button>
+    </div>
+    <div class="floating-content">
+      <p>これはドラッグ可能な浮游パネルです。</p>
+      <p>ヘッダー部分をドラッグして自由に移動できます。背景の操作も可能（モードレス）です。</p>
+      <p>設定パネルやツールパレット、チャットウィンドウなどに使われます。</p>
+      <div class="modal-actions">
+        <button id="closeFloating" class="btn btn-primary" data-close="floating">OK</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const qs  = (s, el=document) => el.querySelector(s);
+  const qsa = (s, el=document) => [...el.querySelectorAll(s)];
+  const body = document.body;
+  const backdrop = qs('#backdrop');
+
+  // ===== ユーティリティ：フォーカストラップ（簡易） =====
+  function trapFocus(container) {
+    const focusable = qsa('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', container)
+      .filter(el => !el.disabled && el.offsetParent !== null);
+    if (focusable.length === 0) return () => {};
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    function onKey(e) {
+      if (e.key === 'Tab') {
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      } else if (e.key === 'Escape') {
+        // ESCは呼び出し側で閉じる
+      }
+    }
+    container.addEventListener('keydown', onKey);
+    return () => container.removeEventListener('keydown', onKey);
+  }
+
+  // ===== 共通：開閉制御（モーダル系） =====
+  let untrap = null;
+  function openOverlay(kind, initialFocusSelector) {
+    body.classList.add('no-scroll');
+    backdrop.classList.add('active');
+    const el = qs('#' + kind);
+    el.classList.add('active');
+    if (untrap) untrap();
+    untrap = trapFocus(el);
+    // 初期フォーカス
+    const target = initialFocusSelector ? qs(initialFocusSelector, el) : qsa('button, [href], [tabindex]:not([tabindex="-1"])', el)[0];
+    setTimeout(() => target && target.focus(), 0);
+
+    // ESCで閉じる
+    function onEsc(e) {
+      if (e.key === 'Escape') closeOverlay(kind);
+    }
+    el._escHandler = onEsc;
+    window.addEventListener('keydown', onEsc);
+
+    // 背景クリックで閉じる（Alert などで閉じない仕様もあり得る）
+    backdrop.onclick = () => closeOverlay(kind);
+    // ドロワー/シートの空領域クリック
+    if (kind === 'drawer' || kind === 'sheet') {
+      el.firstElementChild.onclick = () => closeOverlay(kind);
+    }
+  }
+  function closeOverlay(kind) {
+    const el = qs('#' + kind);
+    el.classList.remove('active');
+    backdrop.classList.remove('active');
+    body.classList.remove('no-scroll');
+    if (el._escHandler) {
+      window.removeEventListener('keydown', el._escHandler);
+      delete el._escHandler;
+    }
+    if (untrap) { untrap(); untrap = null; }
+    backdrop.onclick = null;
+    if (kind === 'drawer' || kind === 'sheet') {
+      el.firstElementChild.onclick = null;
+    }
+  }
+
+  // ===== ポップオーバー / ドロップダウン（ボタンに紐付けて表示位置を算出） =====
+  function placeNearButton(panel, btn, gap=8) {
+    const r = btn.getBoundingClientRect();
+    // ポップオーバーは左側に表示
+    if (panel.id === 'popover') {
+      let x = r.left - panel.offsetWidth - gap;
+      let y = r.top;
+      // 左側に入りきらない場合は右側に表示
+      if (x < 8) {
+        x = r.right + gap;
+      }
+      // 下にはみ出る場合は調整
+      if (y + panel.offsetHeight > window.innerHeight - 8) {
+        y = window.innerHeight - panel.offsetHeight - 8;
+      }
+      panel.style.left = Math.max(8, x) + 'px';
+      panel.style.top = Math.max(8, y) + 'px';
+    } else {
+      // ドロップダウンは下に表示
+      const x = Math.min(r.left, window.innerWidth - panel.offsetWidth - 8);
+      panel.style.left = x + 'px';
+      panel.style.top = (r.bottom + gap) + 'px';
+    }
+  }
+  function toggleFloating(panelId, btn) {
+    const panel = qs('#' + panelId);
+    const active = panel.classList.contains('active');
+    qsa('.popover, .dropdown').forEach(p => p.classList.remove('active'));
+    if (!active) {
+      placeNearButton(panel, btn);
+      panel.classList.add('active');
+      // 外側クリックで閉じる
+      const off = (e) => {
+        if (!panel.contains(e.target) && e.target !== btn) {
+          panel.classList.remove('active');
+          window.removeEventListener('mousedown', off);
+        }
+      };
+      setTimeout(() => window.addEventListener('mousedown', off), 0);
+      // Escで閉じる
+      function onEsc(e){ if(e.key==='Escape'){ panel.classList.remove('active'); window.removeEventListener('keydown', onEsc);} }
+      window.addEventListener('keydown', onEsc);
+    }
+  }
+
+  // ===== ツールチップ（ホバー/フォーカスで表示、位置合わせ） =====
+  const tipAnchor = qs('#tooltipAnchor');
+  const tooltip   = qs('#tip');
+  function placeTooltip() {
+    const r = tipAnchor.getBoundingClientRect();
+    const x = Math.min(r.left, window.innerWidth - tooltip.offsetWidth - 8);
+    const y = r.top - tooltip.offsetHeight - 10;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top  = Math.max(8, y) + 'px';
+  }
+  ['mouseenter','focus'].forEach(ev => tipAnchor.addEventListener(ev, () => {
+    placeTooltip(); tooltip.classList.add('active');
+  }));
+  ['mouseleave','blur'].forEach(ev => tipAnchor.addEventListener(ev, () => {
+    tooltip.classList.remove('active');
+  }));
+  window.addEventListener('resize', () => { if (tooltip.classList.contains('active')) placeTooltip(); });
+
+  // ===== Toast / Snackbar =====
+  function showToast(msg='トーストを理解しました 🍞 ✅', ms=2400) {
+    const el = qs('#toast');
+    el.textContent = msg;
+    el.classList.add('active');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('active'), ms);
+  }
+  function showSnackbar(msg='スナックバーを理解しました 🍫', ms=5000) {
+    const el = qs('#snackbar');
+    el.firstChild.textContent = msg + ' ';
+    el.classList.add('active');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('active'), ms);
+  }
+
+  // ===== イベントバインド =====
+  qs('#btnModal').onclick   = () => openOverlay('modal', '.btn-primary');
+  qs('#btnAlert').onclick   = () => openOverlay('alert', '#confirmDelete');
+  qs('#btnDrawer').onclick  = () => openOverlay('drawer', '.drawer .btn-ghost');
+  qs('#btnSheet').onclick   = () => openOverlay('sheet',  '.sheet-panel .btn-primary');
+  qsa('[data-close="modal"]').forEach(b => b.onclick = () => closeOverlay('modal'));
+  qsa('[data-close="alert"]').forEach(b => b.onclick = () => closeOverlay('alert'));
+  qsa('[data-close="drawer"]').forEach(b => b.onclick = () => closeOverlay('drawer'));
+  qsa('[data-close="sheet"]').forEach(b => b.onclick = () => closeOverlay('sheet'));
+
+  qs('#btnPopover').onclick = (e) => toggleFloating('popover', e.currentTarget);
+  qs('#btnDropdown').onclick = (e) => toggleFloating('dropdown', e.currentTarget);
+
+  qs('#btnToast').onclick    = () => showToast('トーストを理解しました 🍞 ✅');
+  qs('#btnSnackbar').onclick = () => showSnackbar('スナックバーを理解しました 🍫');
+
+  // ===== Loading Spinner（2秒間表示） =====
+  qs('#btnLoading').onclick = () => {
+    const spinner = qs('#loadingSpinner');
+    body.classList.add('no-scroll');
+    spinner.classList.add('active');
+    setTimeout(() => {
+      spinner.classList.remove('active');
+      body.classList.remove('no-scroll');
+      showToast('処理が完了しました ✅');
+    }, 2000);
+  };
+
+  // ===== Progress Bar（0-100%まで進む） =====
+  qs('#btnProgress').onclick = () => {
+    const container = qs('#progressContainer');
+    const fill = qs('#progressBarFill');
+    const percent = qs('#progressPercent');
+    
+    body.classList.add('no-scroll');
+    container.classList.add('active');
+    
+    let progress = 0;
+    fill.style.width = '0%';
+    percent.textContent = '0%';
+    
+    const interval = setInterval(() => {
+      progress += 2;
+      fill.style.width = progress + '%';
+      percent.textContent = progress + '%';
+      
+      if (progress >= 100) {
+        clearInterval(interval);
+        setTimeout(() => {
+          container.classList.remove('active');
+          body.classList.remove('no-scroll');
+          showToast('処理が完了しました ✅');
+        }, 300);
+      }
+    }, 50);
+  };
+
+  // ===== Floating Panel（ドラッグ可能） =====
+  const floatingPanel = qs('#floating');
+  const floatingHeader = qs('#floatingHeader');
+  let isDragging = false, offsetX = 0, offsetY = 0;
+
+  qs('#btnFloating').onclick = () => {
+    floatingPanel.classList.add('active');
+    // 初期位置：中央
+    const x = (window.innerWidth - floatingPanel.offsetWidth) / 2;
+    const y = (window.innerHeight - floatingPanel.offsetHeight) / 2;
+    floatingPanel.style.left = Math.max(0, x) + 'px';
+    floatingPanel.style.top = Math.max(0, y) + 'px';
+  };
+
+  qs('#closeFloating').onclick = () => floatingPanel.classList.remove('active');
+
+  qs('#floating .btn-primary').onclick = () => floatingPanel.classList.remove('active');
+
+  // ドラッグ機能
+  floatingHeader.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    offsetX = e.clientX - floatingPanel.offsetLeft;
+    offsetY = e.clientY - floatingPanel.offsetTop;
+    floatingPanel.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    let x = e.clientX - offsetX;
+    let y = e.clientY - offsetY;
+    // 画面外に出ないよう制限
+    x = Math.max(0, Math.min(x, window.innerWidth - floatingPanel.offsetWidth));
+    y = Math.max(0, Math.min(y, window.innerHeight - floatingPanel.offsetHeight));
+    floatingPanel.style.left = x + 'px';
+    floatingPanel.style.top = y + 'px';
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (isDragging) {
+      isDragging = false;
+      floatingPanel.style.cursor = '';
+    }
+  });
+
+  // Snackbar の「取り消し」動作
+  qs('#undo').addEventListener('click', () => {
+    qs('#snackbar').classList.remove('active');
+    showToast('取り消しました ↩');
+  });
+
+  // Popup（別ウィンドウ）— ブロックされる場合あり
+  qs('#btnPopup').onclick = () => {
+    const w = window.open('about:blank', 'popup', 'width=420,height=380');
+    if (w) {
+      w.document.write(`
+        <!doctype html><meta charset="utf-8">
+        <title>Popup Window</title>
+        <style>
+          body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background: #111827; color: #e5e7eb; }
+          .panel { background:#1f2937; border:1px solid #374151; border-radius: 10px; padding: 14px; }
+          b { color: #93c5fd; }
+        </style>
+        <h2>これは <b>Popup</b>（別ウィンドウ）です</h2>
+        <div class="panel">
+          モーダルとは異なり、ブラウザの別ウィンドウとして開きました。<br>
+          位置合わせや背景ブロックはなく、OS/ブラウザの管理下にあります。
+        </div>
+      `);
+      w.document.close();
+    } else {
+      alert('ポップアップがブロックされました。ブラウザの設定を確認してください。');
+    }
+  };
+
+  // デモ：Alertの「削除する」→クローズ＋トースト
+  qs('#confirmDelete').onclick = () => {
+    closeOverlay('alert');
+    showToast('削除しました 🗑️');
+  };
+})();
+</script>
+</body>
+</html>
