@@ -578,26 +578,9 @@
   // ===== ポップオーバー / ドロップダウン（ボタンに紐付けて表示位置を算出） =====
   function placeNearButton(panel, btn, gap=8) {
     const r = btn.getBoundingClientRect();
-    // ポップオーバーは左側に表示
-    if (panel.id === 'popover') {
-      let x = r.left - panel.offsetWidth - gap;
-      let y = r.top;
-      // 左側に入りきらない場合は右側に表示
-      if (x < 8) {
-        x = r.right + gap;
-      }
-      // 下にはみ出る場合は調整
-      if (y + panel.offsetHeight > window.innerHeight - 8) {
-        y = window.innerHeight - panel.offsetHeight - 8;
-      }
-      panel.style.left = Math.max(8, x) + 'px';
-      panel.style.top = Math.max(8, y) + 'px';
-    } else {
-      // ドロップダウンは下に表示
       const x = Math.min(r.left, window.innerWidth - panel.offsetWidth - 8);
       panel.style.left = x + 'px';
       panel.style.top = (r.bottom + gap) + 'px';
-    }
   }
   function toggleFloating(panelId, btn) {
     const panel = qs('#' + panelId);
